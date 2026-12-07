@@ -36,7 +36,7 @@ const logger = createLogger();
 const auth = new DirectorAuth(config.directorPassphrase);
 const acceptor = new ConnectionAcceptor(httpServer);
 const rooms = new RoomManager(
-  { maxRooms: config.maxRooms, emptyRoomTeardownMs: config.emptyRoomTeardownMs },
+  { maxRooms: config.maxRooms, emptyRoomTeardownMs: config.emptyRoomTeardownMs, minSetDurationMs: config.minSetDurationMs },
   logger,
 );
 const router = new MessageRouter(rooms, acceptor, auth, logger);
@@ -51,12 +51,14 @@ httpServer.listen(config.port, config.host, () => {
   console.log(`The Window Sill server listening on http://${config.host}:${config.port}`);
   console.log('Director passphrase is set via the DIRECTOR_PASSPHRASE env var (defaults to "director").');
   console.log(`Rooms: up to ${config.maxRooms} concurrent, torn down after ${config.emptyRoomTeardownMs / 60_000} min empty.`);
+  console.log(`Sets: a run paused within ${config.minSetDurationMs / 1000}s of Resume isn't counted.`);
   console.log('Event log: stdout (JSON-lines) — capture/retention is handled by your hosting platform.');
   logger.log('server_start', {
     port: config.port,
     host: config.host,
     maxRooms: config.maxRooms,
     emptyRoomTeardownMs: config.emptyRoomTeardownMs,
+    minSetDurationMs: config.minSetDurationMs,
     nodeVersion: process.version,
   });
 });

@@ -3,9 +3,9 @@ import { clamp01, speedToFractionPerSecond, computeAt } from '../shared/motion.j
 
 // Tunables
 const DEFAULT_SHAPE = 'circle' as const;
-const DEFAULT_BOBBLE_COLOR = '#ffffff';
+const DEFAULT_BOBBLE_COLOUR = '#ffffff';
 const DEFAULT_SIZE = 0.3;
-const DEFAULT_BACKGROUND_COLOR = '#000000';
+const DEFAULT_BACKGROUND_COLOUR = '#000000';
 const DEFAULT_SPEED = 0.35;
 const DEFAULT_RANGE = 1.0;
 const DEFAULT_BEEP_ON_BOUNCE = false;
@@ -19,11 +19,11 @@ function clampBeepFrequency(hz: number): number {
 }
 
 // Initial State
-function freshState(): SessionState {
+function freshState(now: number = Date.now()): SessionState {
   return {
     shape: DEFAULT_SHAPE,
-    bobbleColor: DEFAULT_BOBBLE_COLOR,
-    backgroundColor: DEFAULT_BACKGROUND_COLOR,
+    bobbleColour: DEFAULT_BOBBLE_COLOUR,
+    backgroundColour: DEFAULT_BACKGROUND_COLOUR,
     size: DEFAULT_SIZE,
     speed: DEFAULT_SPEED,
     range: DEFAULT_RANGE,
@@ -34,13 +34,19 @@ function freshState(): SessionState {
       fraction: INITIAL_X_FRACTION,
       direction: 1,
       speed: speedToFractionPerSecond(DEFAULT_SPEED),
-      t: Date.now(),
+      t: now,
     },
+    runStartedAt: now,
+    lastRunMs: 0,
+    setCount: 0,
+    runIsSet: false, // the room's initial movement isn't a set -- only runs started with Resume are
   };
 }
 
 export class BobbleSession {
   private state: SessionState = freshState();
+
+  constructor(private readonly minSetDurationMs: number) {}
 
   getState(): SessionState {
     return this.state;
@@ -52,11 +58,11 @@ export class BobbleSession {
       case 'setShape':
         this.state.shape = msg.value;
         return;
-      case 'setBobbleColor':
-        this.state.bobbleColor = msg.value;
+      case 'setBobbleColour':
+        this.state.bobbleColour = msg.value;
         return;
-      case 'setBackgroundColor':
-        this.state.backgroundColor = msg.value;
+      case 'setBackgroundColour':
+        this.state.backgroundColour = msg.value;
         return;
       case 'setSize':
         this.reanchor(now);
@@ -73,11 +79,11 @@ export class BobbleSession {
         return;
       case 'toggleRunning':
         this.reanchor(now);
-        this.state.running = !this.state.running;
+        this.setRunning(!this.state.running, now);
         return;
       case 'setRunning':
         this.reanchor(now);
-        this.state.running = msg.value;
+        this.setRunning(msg.value, now);
         return;
       case 'setBeepOnBounce':
         this.state.beepOnBounce = msg.value;
@@ -86,17 +92,17 @@ export class BobbleSession {
         this.state.beepFrequency = clampBeepFrequency(msg.value);
         return;
       case 'reset': {
-        const wasRunning = this.state.running;
-        this.state = freshState();
-        this.state.running = wasRunning; // keep play/pause as it was, reset everything else
-        this.state.anchor.speed = wasRunning ? speedToFractionPerSecond(this.state.speed) : 0;
+        // keep play/pause and the BLS timer/set count as they were, reset everything else
+        const { running, runStartedAt, lastRunMs, setCount, runIsSet } = this.state;
+        this.state = { ...freshState(now), running, runStartedAt, lastRunMs, setCount, runIsSet };
+        this.state.anchor.speed = running ? speedToFractionPerSecond(this.state.speed) : 0;
         return;
       }
       case 'loadSettings': {
         this.reanchor(now); // size/speed/range are all changing at once, freeze position
         this.state.shape = msg.value.shape;
-        this.state.bobbleColor = msg.value.bobbleColor;
-        this.state.backgroundColor = msg.value.backgroundColor;
+        this.state.bobbleColour = msg.value.bobbleColour;
+        this.state.backgroundColour = msg.value.backgroundColour;
         this.state.size = clamp01(msg.value.size);
         this.state.speed = clamp01(msg.value.speed);
         this.state.range = clamp01(msg.value.range);
@@ -113,6 +119,26 @@ export class BobbleSession {
   }
 
   // Private Methods
+  private setRunning(running: boolean, now: number): void {
+    if (running === this.state.running) { return; }
+    this.state.running = running;
+
+    if (running) {
+      this.state.runStartedAt = now;
+      this.state.setCount += 1;
+      this.state.runIsSet = true;
+      return;
+    }
+
+    const runMs = this.state.runStartedAt === null ? 0 : Math.max(0, now - this.state.runStartedAt);
+    this.state.lastRunMs = runMs;
+    this.state.runStartedAt = null;
+
+    // A set is counted on Resume, but taken back off if Pause follows within this long (MIN_SET_DURATION_SECONDS env var)
+    if (this.state.runIsSet && runMs < this.minSetDurationMs) { this.state.setCount -= 1; } // too short to be a set
+    this.state.runIsSet = false;
+  }
+
   private reanchor(now: number): void {
     const sample = computeAt(this.state, now);
     this.state.anchor = { ...sample, t: now };

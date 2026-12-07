@@ -1,6 +1,7 @@
 import type { ControlAction, PublicState, Role, ServerMessage } from '../shared/types.js';
 import { isBobbleShape } from '../shared/validate.js';
 import { isValidRoomName, normalizeRoomName } from '../shared/rooms.js';
+import { currentRunMs } from '../shared/sets.js';
 import { hmacSha256Hex, isSecureCryptoAvailable } from './crypto.js';
 import { BeepPlayer } from './beep.js';
 import { saveTextFile, openTextFile } from './file-io.js';
@@ -23,12 +24,17 @@ import {
   controls,
   btnToggleRun,
   btnReset,
+  blsTimer,
+  blsTimeEl,
+  setCountEl,
+  dockSettings,
+  btnSettingsToggle,
   shapeButtons,
   sizeSlider,
   speedSlider,
   rangeSlider,
-  bobbleColorInput,
-  backgroundColorInput,
+  bobbleColourInput,
+  backgroundColourInput,
   beepToggle,
   beepFrequencyInput,
   btnSaveSettings,
@@ -38,6 +44,10 @@ import {
 
 // Types
 type JoinedMessage = Extract<ServerMessage, { type: 'joined' }>;
+// Tunables
+const TIMER_REFRESH_MS = 250;
+const SETTINGS_OPEN_STORAGE_KEY = 'emdr-dock-settings-open';
+
 type JoinMemory =
   | { role: 'admin'; room: string; passphrase: string }
   | { role: 'viewer'; room: string };
@@ -68,6 +78,8 @@ export class SessionController {
     this.bindAdminControls();
     this.bindSettingsFileControls();
     this.bindFullscreenControl();
+    this.bindSettingsToggle();
+    setInterval(() => this.updateTimerUI(), TIMER_REFRESH_MS);
 
     this.connection.connect();
     this.renderer.start(() => this.renderInput(), (direction) => this.handleBounce(direction));
@@ -293,10 +305,25 @@ export class SessionController {
     sizeSlider.addEventListener('input', () => this.sendControl({ action: 'setSize', value: Number(sizeSlider.value) }),);
     speedSlider.addEventListener('input', () => this.sendControl({ action: 'setSpeed', value: Number(speedSlider.value) }),);
     rangeSlider.addEventListener('input', () => this.sendControl({ action: 'setRange', value: Number(rangeSlider.value) }),);
-    bobbleColorInput.addEventListener('input', () => this.sendControl({ action: 'setBobbleColor', value: bobbleColorInput.value }),);
-    backgroundColorInput.addEventListener('input', () => this.sendControl({ action: 'setBackgroundColor', value: backgroundColorInput.value }),);
+    bobbleColourInput.addEventListener('input', () => this.sendControl({ action: 'setBobbleColour', value: bobbleColourInput.value }),);
+    backgroundColourInput.addEventListener('input', () => this.sendControl({ action: 'setBackgroundColour', value: backgroundColourInput.value }),);
     beepToggle.addEventListener('change', () => this.sendControl({ action: 'setBeepOnBounce', value: beepToggle.checked }));
     beepFrequencyInput.addEventListener('input', () => this.sendControl({ action: 'setBeepFrequency', value: Number(beepFrequencyInput.value) }),);
+  }
+
+  private bindSettingsToggle(): void {
+    this.setSettingsOpen(readStoredSettingsOpen(), false);
+    btnSettingsToggle.addEventListener('click', () => {
+      this.setSettingsOpen(!controls.classList.contains('settings-open'), true);
+    });
+  }
+
+  private setSettingsOpen(open: boolean, remember: boolean): void {
+    controls.classList.toggle('settings-open', open);
+    dockSettings.inert = !open; // keep collapsed controls out of the tab order
+    btnSettingsToggle.setAttribute('aria-expanded', String(open));
+    btnSettingsToggle.title = open ? 'Hide settings' : 'Show settings';
+    if (remember) { writeStoredSettingsOpen(open); }
   }
 
   private bindSettingsFileControls(): void { 
@@ -306,8 +333,8 @@ export class SessionController {
 
   private async saveSettingsFile(): Promise<void> {
     if (!this.latestState) { return; }
-    const { shape, bobbleColor, backgroundColor, size, speed, range, beepOnBounce, beepFrequency } = this.latestState;
-    const json = serializeSettings({ shape, bobbleColor, backgroundColor, size, speed, range, beepOnBounce, beepFrequency });
+    const { shape, bobbleColour, backgroundColour, size, speed, range, beepOnBounce, beepFrequency } = this.latestState;
+    const json = serializeSettings({ shape, bobbleColour, backgroundColour, size, speed, range, beepOnBounce, beepFrequency });
     try {
       await saveTextFile(SETTINGS_FILE_SUGGESTED_NAME, json, 'application/json');
     } catch (err) {
@@ -328,7 +355,7 @@ export class SessionController {
   // Reflect server state into the UI
 
   private applyStateToUI(s: PublicState): void {
-    stage.style.background = s.backgroundColor;
+    stage.style.background = s.backgroundColour;
 
     if (s.adminOnline) {
       const n = s.viewerCount;
@@ -337,16 +364,44 @@ export class SessionController {
       directorStatus.textContent = 'No director connected — controls are idle';
     }
 
+    this.updateTimerUI();
+
     if (this.myRole === 'admin') {
       btnToggleRun.textContent = s.running ? 'Pause' : 'Resume';
       shapeButtons.forEach((btn) => btn.classList.toggle('active', btn.dataset.shape === s.shape));
       if (document.activeElement !== sizeSlider) sizeSlider.value = String(s.size);
       if (document.activeElement !== speedSlider) speedSlider.value = String(s.speed);
       if (document.activeElement !== rangeSlider) rangeSlider.value = String(s.range);
-      if (document.activeElement !== bobbleColorInput) bobbleColorInput.value = s.bobbleColor;
-      if (document.activeElement !== backgroundColorInput) backgroundColorInput.value = s.backgroundColor;
+      if (document.activeElement !== bobbleColourInput) bobbleColourInput.value = s.bobbleColour;
+      if (document.activeElement !== backgroundColourInput) backgroundColourInput.value = s.backgroundColour;
       if (document.activeElement !== beepToggle) beepToggle.checked = s.beepOnBounce;
       if (document.activeElement !== beepFrequencyInput) beepFrequencyInput.value = String(s.beepFrequency);
     }
   }
+
+  private updateTimerUI(): void {
+    const s = this.latestState;
+    if (this.myRole !== 'admin' || !s) { return; }
+    const now = Date.now() + this.clockOffset;
+    blsTimeEl.textContent = formatMinutesSeconds(currentRunMs(s, now));
+    setCountEl.textContent = String(s.setCount);
+    blsTimer.classList.toggle('is-paused', !s.running);
+  }
+}
+
+// Local Functions
+function formatMinutesSeconds(ms: number): string {
+  const totalSeconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+// Per-browser convenience only -- storage can be unavailable (private mode, blocked site data)
+function readStoredSettingsOpen(): boolean {
+  try { return localStorage.getItem(SETTINGS_OPEN_STORAGE_KEY) === 'true'; } catch { return false; }
+}
+
+function writeStoredSettingsOpen(open: boolean): void {
+  try { localStorage.setItem(SETTINGS_OPEN_STORAGE_KEY, String(open)); } catch { /* ignore */ }
 }

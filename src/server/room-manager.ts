@@ -4,6 +4,7 @@ import type { ServerLogger } from './logger.js';
 export interface RoomManagerOptions {
   maxRooms: number;
   emptyRoomTeardownMs: number;
+  minSetDurationMs: number;
 }
 
 export class RoomManager {
@@ -29,7 +30,7 @@ export class RoomManager {
       if (oldestName !== undefined) { this.teardown(oldestName, 'Room closed to make space for a new session.'); }
     }
 
-    const room = new Room(name);
+    const room = new Room(name, this.options.minSetDurationMs);
     this.rooms.set(name, room);
     this.logger.log('room_created', { room: name, activeRooms: this.rooms.size, maxRooms: this.options.maxRooms });
     return room;

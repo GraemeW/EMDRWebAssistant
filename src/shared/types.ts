@@ -2,7 +2,7 @@
 // Core
 // ---------------------------------------------------------------------------
 
-export type BobbleShape = 'circle' | 'square' | 'triangle';
+export type BobbleShape = 'circle' | 'square' | 'triangle' | 'line'; // triangle: no longer offered in the dock, still supported
 
 export type Direction = 1 | -1;
 
@@ -15,8 +15,8 @@ export interface Anchor {
 
 export interface SessionState {
   shape: BobbleShape;
-  bobbleColor: string;
-  backgroundColor: string;
+  bobbleColour: string;
+  backgroundColour: string;
   size: number;
   speed: number;
   range: number;
@@ -24,6 +24,11 @@ export interface SessionState {
   beepOnBounce: boolean;
   beepFrequency: number;
   anchor: Anchor;
+  // BLS set timing -- server timestamps (ms)
+  runStartedAt: number | null; // when the current run began; null while paused
+  lastRunMs: number;           // duration of the most recent completed run
+  setCount: number;            // runs started by Resume (minus any paused within the minimum set duration)
+  runIsSet: boolean;           // whether the current run was counted -- false for the room's initial auto-run
 }
 
 export interface PublicState extends SessionState {
@@ -37,8 +42,8 @@ export type Role = 'admin' | 'viewer';
 // Save State Tunables
 export interface BobbleSettings {
   shape: BobbleShape;
-  bobbleColor: string;
-  backgroundColor: string;
+  bobbleColour: string;
+  backgroundColour: string;
   size: number;
   speed: number;
   range: number;
@@ -52,8 +57,8 @@ export interface BobbleSettings {
 
 export type ControlAction =
   | { action: 'setShape'; value: BobbleShape }
-  | { action: 'setBobbleColor'; value: string }
-  | { action: 'setBackgroundColor'; value: string }
+  | { action: 'setBobbleColour'; value: string }
+  | { action: 'setBackgroundColour'; value: string }
   | { action: 'setSize'; value: number }
   | { action: 'setSpeed'; value: number }
   | { action: 'setRange'; value: number }

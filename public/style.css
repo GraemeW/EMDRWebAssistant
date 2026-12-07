@@ -268,9 +268,6 @@ input[type="color"]:focus-visible {
 .icon-btn:hover { color: var(--ink); border-color: var(--ink-dim); }
 .icon-btn:active { transform: translateY(1px); }
 
-.btn-row { display: flex; gap: 8px; }
-.btn-row .btn { flex: 1; }
-
 .stage-wrap {
   flex: 1;
   display: flex;
@@ -294,6 +291,7 @@ input[type="color"]:focus-visible {
 
 .bobble.shape-circle { border-radius: 50%; }
 .bobble.shape-square { border-radius: 4px; }
+.bobble.shape-line { border-radius: 0; }
 .bobble.shape-triangle {
   background: transparent !important;
   width: 0 !important;
@@ -303,37 +301,150 @@ input[type="color"]:focus-visible {
 
 /* ---------------- Admin control dock ---------------- */
 
+/* Row 1: run controls + timer | settings toggle (right-aligned).
+   Row 2: collapsible settings, animating between 0fr (collapsed) and 1fr (expanded). */
 .controls {
   border-top: 1px solid var(--panel-line);
   background: var(--panel);
-  padding: 16px 20px 22px;
+  padding: 16px 0 16px 20px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 0fr;
+  transition: grid-template-rows 0.3s ease;
+}
+.controls.settings-open { grid-template-rows: auto 1fr; }
+
+/* Run controls + timer (always shown) */
+.dock-run {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding-right: 24px;
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.run-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 170px;
+}
+
+.bls-timer {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: 14px;
+  row-gap: 4px;
+  margin: 0;
+}
+.timer-row { display: contents; }
+.timer-label {
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+.timer-value {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  transition: color 0.2s ease;
+}
+.bls-timer.is-paused #bls-time { color: var(--ink-dim); }
+
+/* Collapsible settings panel */
+.dock-settings {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.controls.settings-open .dock-settings { opacity: 1; }
+
+.dock-settings-inner {
   display: flex;
   flex-wrap: wrap;
-  gap: 20px;
+  align-items: stretch;
+  gap: 20px 40px;
+  margin: 16px 20px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--panel-line);
 }
 
-.control-group {
-  min-width: 160px;
-  flex: 1;
-}
-
-.control-group.two-col {
+.settings-group {
   display: flex;
-  gap: 16px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  flex: 1 0 auto;
 }
-.control-group.two-col > div { flex: 1; }
+.settings-group .control-label { margin-bottom: 0; }
 
-.control-group.checkbox-row {
+/* Label beside its control */
+.inline-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
-.control-group.checkbox-row .control-label { margin-bottom: 0; }
-.control-group.checkbox-row input[type="checkbox"] {
+.inline-row .control-label { flex-shrink: 0; white-space: nowrap; }
+.settings-group-wide .inline-row .control-label { width: 7.5em; } /* line the sliders up */
+.inline-row input[type="range"],
+.inline-row input[type="color"] { flex: 1; min-width: 60px; }
+.inline-row input[type="range"] { min-width: 120px; }
+
+/* Settings toggle (right edge of row 1, sized to its label) */
+.settings-toggle {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 20px;
+  margin: -16px 0 0;
+  border: none;
+  border-left: 1px solid var(--panel-line);
+  background: transparent;
+  color: var(--ink-dim);
+  font-family: inherit;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.settings-toggle:hover { color: var(--ink); background: rgba(255, 255, 255, 0.03); }
+/* Settings open downward: chevron points down when collapsed, up when open */
+.settings-toggle .chevron { transform: rotate(-90deg); transition: transform 0.3s ease; }
+.controls.settings-open .settings-toggle .chevron { transform: rotate(90deg); }
+
+input[type="checkbox"] {
   width: 18px;
   height: 18px;
   accent-color: var(--accent);
+}
+
+input[type="number"] {
+  width: 90px;
+  background: var(--void);
+  border: 1px solid var(--panel-line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+input[type="number"]:focus-visible {
+  outline: 2px solid var(--accent-fg);
+  outline-offset: 2px;
 }
 
 .shape-row { display: flex; gap: 8px; }
@@ -344,10 +455,18 @@ input[type="color"]:focus-visible {
   color: var(--ink-dim);
   font-size: 1.1rem;
   line-height: 1;
+  padding: 7px 12px;
 }
 .shape-btn.active {
   border-color: var(--accent);
   color: var(--accent);
+}
+.line-glyph {
+  display: inline-block;
+  width: 4px;
+  height: 1em;
+  vertical-align: middle;
+  background: currentColor;
 }
 
 input[type="range"] {
@@ -357,7 +476,7 @@ input[type="range"] {
 
 input[type="color"] {
   width: 100%;
-  height: 34px;
+  height: 30px;
   border: 1px solid var(--panel-line);
   border-radius: var(--radius);
   background: var(--void);
@@ -365,8 +484,12 @@ input[type="color"] {
 }
 
 @media (max-width: 640px) {
-  .controls { padding: 12px 14px 18px; }
-  .control-group { min-width: 130px; }
+  .controls { padding: 12px 0 12px 14px; }
+  .dock-run { gap: 16px; padding-right: 12px; }
+  .run-buttons { width: 130px; }
+  .timer-value { font-size: 1.5rem; }
+  .settings-toggle { padding: 0 14px; margin-top: -12px; }
+  .settings-toggle span { display: none; }
 
   .landing-card { padding: 32px 24px 28px; }
 }

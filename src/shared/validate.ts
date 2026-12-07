@@ -2,7 +2,7 @@ import type { BobbleShape, BobbleSettings, ClientMessage, ServerMessage } from '
 import { isValidRoomName } from './rooms.js';
 
 // Tunables
-const BOBBLE_SHAPES: readonly BobbleShape[] = ['circle', 'square', 'triangle'];
+const BOBBLE_SHAPES: readonly BobbleShape[] = ['circle', 'square', 'triangle', 'line'];
 
 // Type Validation
 export function isBobbleShape(x: unknown): x is BobbleShape { return typeof x === 'string' && (BOBBLE_SHAPES as readonly string[]).includes(x); }
@@ -11,8 +11,8 @@ export function isBobbleSettings(x: unknown): x is BobbleSettings {
   if (!isRecord(x)) { return false; }
   return (
     isBobbleShape(x.shape) &&
-    typeof x.bobbleColor === 'string' &&
-    typeof x.backgroundColor === 'string' &&
+    typeof x.bobbleColour === 'string' &&
+    typeof x.backgroundColour === 'string' &&
     isFiniteNumber(x.size) &&
     isFiniteNumber(x.speed) &&
     isFiniteNumber(x.range) &&
@@ -35,8 +35,8 @@ export function isClientMessage(x: unknown): x is ClientMessage {
       switch (x.action) {
         case 'setShape':
           return isBobbleShape(x.value);
-        case 'setBobbleColor':
-        case 'setBackgroundColor':
+        case 'setBobbleColour':
+        case 'setBackgroundColour':
           return typeof x.value === 'string';
         case 'setSize':
         case 'setSpeed':
