@@ -1,6 +1,6 @@
 # EMDR Web Assistant (The Window Sill)
 
-A NodeJS port of the Unity EMDR Assistant app. One person joins as the **director** and controls shape, color, size, speed, travel range, background color, beep-on-bounce, and play/pause. The client can then join as a **viewer** and watch the same bobble, in sync, in real time.
+A NodeJS port of the Unity EMDR Assistant app. One person joins as the **director** and controls shape, colour, size, speed, travel range, background colour, beep-on-bounce, and play/pause. The client can then join as a **viewer** and watch the same bobble, in sync, in real time.
 
 ![](./docs/EMDRWebApp-Demo.gif)
 
@@ -57,7 +57,7 @@ See [below](#deploying-behind-an-existing-nginx-or-apache) for a setup guide for
 src/
   server.ts             Slim composition root: wires config/rooms/connections/router together
   server/
-    config.ts             Env-derived config (PORT, DIRECTOR_PASSPHRASE, MAX_ROOMS, EMPTY_ROOM_TEARDOWN_MINUTES)
+    config.ts             Env-derived config (PORT, DIRECTOR_PASSPHRASE, MAX_ROOMS, EMPTY_ROOM_TEARDOWN_MINUTES, MIN_SET_DURATION_SECONDS)
     auth.ts                HMAC-SHA256 challenge-response verification
     bobble-session.ts      Bobble's physics state + applyControl (one instance per room)
     connections.ts         WebSocketServer + room-agnostic per-connection bookkeeping (nonce, failed attempts, which room)
@@ -129,17 +129,26 @@ Note also that `tsconfig.server.json` sets `"module": "Node16"` / `"moduleResolu
 
 ## Basic Functionality Overview
 
-- **Server (`server.ts`)** holds the one authoritative session: current shape/color/size/speed/range/background/running/beep state, plus an "anchor" (a position + direction + instantaneous speed + timestamp) it can use to analytically compute bobble speed/position at any later moment. 
+- **Server (`server.ts`)** holds the one authoritative session: current shape/colour/size/speed/range/background/running/beep state, plus an "anchor" (a position + direction + instantaneous speed + timestamp) it can use to analytically compute bobble speed/position at any later moment. 
   - This mirrors `BobbleMover.cs`'s ping-pong motion and its speed-ramp easing, expressed as a closed-form formula (a piecewise ramp-then-constant speed profile, integrated to get distance) instead of a per-frame physics step, so the server never needs to run a game loop.
 - Only one WebSocket connection can hold the **director** role at a time. If the director disconnects, the bobble keeps doing whatever it was doing, and the seat is free to reclaim.
 - The other connection is a **viewer**: read-only, gets the live state and renders the same motion locally using the same shared `computeAt` formula, so all screens track closely without the server streaming a position every frame.
-- State changes (color, shape, size, speed, range, beep on/off, beep frequency, play/pause, reset) are broadcast to everyone instantly over WebSocket.
+- State changes (colour, shape, size, speed, range, beep on/off, beep frequency, play/pause, reset) are broadcast to everyone instantly over WebSocket.
+
+## BLS Timer & Set Counter
+
+The director's control dock shows a **BLS** timer (mm:ss) and a **Sets** count beside the Pause/Resume button.
+
+- The timer restarts from 00:00 each time the bobble starts moving, and freezes (dimmed) on the last run's length while paused.
+- Pressing Resume adds a set straight away; pausing again within `MIN_SET_DURATION_SECONDS` (env var, default 10) takes it back off, so brief start/stop adjustments aren't counted. 
+  - The bobble's initial movement when a room is created never counts — only runs started with Resume do.
+- Timing lives in the server's `SessionState` (`runStartedAt`, `lastRunMs`, `setCount`, `runIsSet`), so it survives a director page refresh or reconnect. "Reset to defaults" leaves it alone, and it clears when the room is torn down.
 
 ## Beep on Bounce
 
 The director can turn on a short beep (100–2000 Hz, configurable) that plays whenever the bobble reaches either edge and changes direction.
 
-`beepOnBounce` and `beepFrequency` are two fields in the same synced `SessionState`/`PublicState` as shape/color/size/etc. The beep itself is never sent over the wire. Each client's `renderer.ts` independently notices when its own local position hits an extent, and fires a local Web Audio oscillator (`beep.ts`). Since every client is computing the same motion from the same anchor, they beep in sync without the server ever broadcasting a "bounce happened" event.
+`beepOnBounce` and `beepFrequency` are two fields in the same synced `SessionState`/`PublicState` as shape/colour/size/etc. The beep itself is never sent over the wire. Each client's `renderer.ts` independently notices when its own local position hits an extent, and fires a local Web Audio oscillator (`beep.ts`). Since every client is computing the same motion from the same anchor, they beep in sync without the server ever broadcasting a "bounce happened" event.
 
 Browsers only allow audio to start from inside a user gesture, so `BeepPlayer.unlock()` is called synchronously inside the join-session click handler, before anything `async` happens — calling it any later (e.g. after an `await`) silently fails to produce sound in some browsers.
 
@@ -162,6 +171,14 @@ If every connection in a room (i.e. both director/viewer) disconnects, that room
 
 ```bash
 EMPTY_ROOM_TEARDOWN_MINUTES=5   # default; a fresh join before this elapses cancels the teardown
+```
+
+### Minimum Set Duration
+
+A set is counted the moment Resume is pressed, and taken back off if Pause follows within this many seconds (see [BLS Timer & Set Counter](#bls-timer--set-counter)):
+
+```bash
+MIN_SET_DURATION_SECONDS=10   # default
 ```
 
 ### Room Cap
@@ -218,7 +235,7 @@ Notably:
 - **The stage's size is measured once and cached**. 
   - Reading live layout geometry can force the browser to recompute layout if anything's pending (allocating a new `DOMRect` every call)
   - Thus, we only re-measure via a `ResizeObserver`, and once explicitly when the session view becomes visible
-- **Shape/size/color-related DOM writes are skipped on any frame where none of them changed** 
+- **Shape/size/colour-related DOM writes are skipped on any frame where none of them changed** 
   - Rewriting the same CSS values repeatedly still costs a style recalculation and allocates fresh template-literal strings each time
   - This steady allocation stream was observed to cause periodic GC-pause-driven micro-stutters
 
@@ -246,7 +263,7 @@ This lets a director whose connection went stale (closed laptop, network hiccup,
 
 ## Settings File (Save/Load)
 
-The admin console has Save/Load buttons to locally save the bobble's tunable settings: shape, bobble color, background color, size, speed, travel range, beep on/off, and beep frequency.
+The admin console has Save/Load buttons to locally save the bobble's tunable settings: shape, bobble colour, background colour, size, speed, travel range, beep on/off, and beep frequency.
 
 Save format is plain JSON:
 
@@ -254,8 +271,8 @@ Save format is plain JSON:
 {
   "formatVersion": 1,
   "shape": "circle",
-  "bobbleColor": "#ffffff",
-  "backgroundColor": "#000000",
+  "bobbleColour": "#ffffff",
+  "backgroundColour": "#000000",
   "size": 0.3,
   "speed": 0.35,
   "range": 1,
@@ -300,6 +317,7 @@ HOST=127.0.0.1
 DIRECTOR_PASSPHRASE="something only you know"
 MAX_ROOMS=100
 EMPTY_ROOM_TEARDOWN_MINUTES=5
+MIN_SET_DURATION_SECONDS=10
 ```
 
 **1. Keep it running: pick one.**

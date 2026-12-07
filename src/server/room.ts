@@ -2,13 +2,15 @@ import { BobbleSession } from './bobble-session.js';
 import { RoomConnections } from './room-connections.js';
 
 export class Room {
-  readonly session = new BobbleSession();
+  readonly session: BobbleSession;
   readonly connections = new RoomConnections();
   readonly createdAt = Date.now();
 
   private teardownTimer: NodeJS.Timeout | null = null;
 
-  constructor(readonly name: string) {}
+  constructor(readonly name: string, minSetDurationMs: number) {
+    this.session = new BobbleSession(minSetDurationMs);
+  }
 
   isEmpty(): boolean { return this.connections.isEmpty(); }
 

@@ -72,63 +72,87 @@
 
   <!-- Admin control dock: hidden entirely for viewers -->
   <aside id="controls" class="controls hidden">
-    <div class="control-group">
-      <button id="btn-toggle-run" class="btn btn-primary btn-wide">Pause</button>
-      <button id="btn-reset" class="btn btn-ghost btn-wide">Reset to defaults</button>
+    <!-- Always visible: play/pause, reset, BLS timer -->
+    <div class="dock-run">
+      <div class="run-buttons">
+        <button id="btn-toggle-run" class="btn btn-primary btn-wide">Pause</button>
+        <button id="btn-reset" class="btn btn-ghost btn-wide">Reset to defaults</button>
+      </div>
+
+      <dl id="bls-timer" class="bls-timer">
+        <div class="timer-row">
+          <dt class="timer-label">BLS</dt>
+          <dd id="bls-time" class="timer-value">00:00</dd>
+        </div>
+        <div class="timer-row">
+          <dt class="timer-label">Sets</dt>
+          <dd id="set-count" class="timer-value">0</dd>
+        </div>
+      </dl>
     </div>
 
-    <div class="control-group">
-      <span class="control-label">Shape</span>
-      <div class="shape-row">
-        <button class="btn shape-btn" data-shape="circle" aria-label="Circle">●</button>
-        <button class="btn shape-btn" data-shape="square" aria-label="Square">■</button>
-        <button class="btn shape-btn" data-shape="triangle" aria-label="Triangle">▲</button>
+    <!-- Collapsible settings panel -->
+    <div id="dock-settings" class="dock-settings" inert>
+      <div class="dock-settings-inner">
+        <div class="settings-group">
+          <span class="control-label">Shape</span>
+          <div class="shape-row">
+            <button class="btn shape-btn" data-shape="circle" aria-label="Circle">●</button>
+            <button class="btn shape-btn" data-shape="square" aria-label="Square">■</button>
+            <button class="btn shape-btn" data-shape="triangle" aria-label="Triangle">▲</button>
+          </div>
+          <div class="inline-row">
+            <label class="control-label" for="bobble-colour">Bobble colour</label>
+            <input type="color" id="bobble-colour">
+          </div>
+          <div class="inline-row">
+            <label class="control-label" for="background-colour">Background</label>
+            <input type="color" id="background-colour">
+          </div>
+        </div>
+
+        <div class="settings-group settings-group-wide">
+          <div class="inline-row">
+            <label class="control-label" for="size-slider">Size</label>
+            <input type="range" id="size-slider" min="0" max="1" step="0.01">
+          </div>
+          <div class="inline-row">
+            <label class="control-label" for="speed-slider">Speed</label>
+            <input type="range" id="speed-slider" min="0" max="1" step="0.01">
+          </div>
+          <div class="inline-row">
+            <label class="control-label" for="range-slider">Travel range</label>
+            <input type="range" id="range-slider" min="0" max="1" step="0.01">
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="inline-row">
+            <label class="control-label" for="beep-toggle">Beep at turnaround</label>
+            <input type="checkbox" id="beep-toggle">
+          </div>
+          <div class="inline-row">
+            <label class="control-label" for="beep-frequency">Beep frequency (Hz)</label>
+            <input type="number" id="beep-frequency" min="100" max="2000" step="1">
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <span class="control-label">Settings file</span>
+          <button id="btn-save-settings" class="btn btn-ghost btn-wide">Save settings</button>
+          <button id="btn-load-settings" class="btn btn-ghost btn-wide">Load settings</button>
+        </div>
       </div>
     </div>
 
-    <div class="control-group">
-      <label class="control-label" for="size-slider">Size</label>
-      <input type="range" id="size-slider" min="0" max="1" step="0.01">
-    </div>
-
-    <div class="control-group">
-      <label class="control-label" for="speed-slider">Speed</label>
-      <input type="range" id="speed-slider" min="0" max="1" step="0.01">
-    </div>
-
-    <div class="control-group">
-      <label class="control-label" for="range-slider">Travel range</label>
-      <input type="range" id="range-slider" min="0" max="1" step="0.01">
-    </div>
-
-    <div class="control-group checkbox-row">
-      <label class="control-label" for="beep-toggle">Beep at turnaround</label>
-      <input type="checkbox" id="beep-toggle">
-    </div>
-
-    <div class="control-group">
-      <label class="control-label" for="beep-frequency">Beep frequency (Hz)</label>
-      <input type="number" id="beep-frequency" min="100" max="2000" step="1">
-    </div>
-
-    <div class="control-group two-col">
-      <div>
-        <label class="control-label" for="bobble-color">Bobble color</label>
-        <input type="color" id="bobble-color">
-      </div>
-      <div>
-        <label class="control-label" for="background-color">Background</label>
-        <input type="color" id="background-color">
-      </div>
-    </div>
-
-    <div class="control-group">
-      <span class="control-label">Settings file</span>
-      <div class="btn-row">
-        <button id="btn-save-settings" class="btn btn-ghost">Save settings</button>
-        <button id="btn-load-settings" class="btn btn-ghost">Load settings</button>
-      </div>
-    </div>
+    <button id="btn-settings-toggle" class="settings-toggle" type="button"
+            aria-expanded="false" aria-controls="dock-settings">
+      <svg class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+      <span>Settings</span>
+    </button>
   </aside>
 </section>
 

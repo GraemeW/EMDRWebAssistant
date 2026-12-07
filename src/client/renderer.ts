@@ -12,7 +12,7 @@ export interface RenderInput {
 interface PaintedAppearance {
   shape: BobbleShape;
   size: number;
-  bobbleColor: string;
+  bobbleColour: string;
 }
 
 
@@ -52,9 +52,9 @@ export class BobbleRenderer {
     const x = sample.fraction * rect.width;
     const y = 0.5 * rect.height;
     bobbleEl.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
-    if (this.lastPainted && this.lastPainted.shape === state.shape && this.lastPainted.size === state.size && this.lastPainted.bobbleColor === state.bobbleColor) { return; }
+    if (this.lastPainted && this.lastPainted.shape === state.shape && this.lastPainted.size === state.size && this.lastPainted.bobbleColour === state.bobbleColour) { return; }
     
-    this.lastPainted = { shape: state.shape, size: state.size, bobbleColor: state.bobbleColor };
+    this.lastPainted = { shape: state.shape, size: state.size, bobbleColour: state.bobbleColour };
     const minDim = Math.min(rect.width, rect.height);
     const diameter = Math.max(14, minDim * (0.04 + state.size * 0.22));
 
@@ -66,12 +66,12 @@ export class BobbleRenderer {
       bobbleEl.style.height = '0';
       bobbleEl.style.borderLeft = `${diameter / 2}px solid transparent`;
       bobbleEl.style.borderRight = `${diameter / 2}px solid transparent`;
-      bobbleEl.style.borderBottom = `${diameter * 0.87}px solid ${state.bobbleColor}`;
+      bobbleEl.style.borderBottom = `${diameter * 0.87}px solid ${state.bobbleColour}`;
     } else {
       bobbleEl.style.border = 'none';
       bobbleEl.style.width = `${diameter}px`;
       bobbleEl.style.height = `${diameter}px`;
-      bobbleEl.style.background = state.bobbleColor;
+      bobbleEl.style.background = state.bobbleColour;
     }
   }
 }

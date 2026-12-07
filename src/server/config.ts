@@ -4,6 +4,7 @@ export interface ServerConfig {
   directorPassphrase: string;
   maxRooms: number;
   emptyRoomTeardownMs: number;
+  minSetDurationMs: number;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
@@ -13,5 +14,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     directorPassphrase: env.DIRECTOR_PASSPHRASE ?? 'director',
     maxRooms: Number(env.MAX_ROOMS ?? 100),
     emptyRoomTeardownMs: Number(env.EMPTY_ROOM_TEARDOWN_MINUTES ?? 5) * 60_000,
+    minSetDurationMs: Number(env.MIN_SET_DURATION_SECONDS ?? 10) * 1000,
   };
 }
