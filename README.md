@@ -320,6 +320,8 @@ EMPTY_ROOM_TEARDOWN_MINUTES=5
 MIN_SET_DURATION_SECONDS=10
 ```
 
+Numeric settings that are blank fall back to their defaults. Values that aren't valid numbers in range (e.g. a typo like `MIN_SET_DURATION_SECONDS=10s`) also fall back, and a `Config: …` warning is printed at startup.
+
 **1. Keep it running: pick one.**
 
 <details open>

@@ -133,8 +133,8 @@ export class BobbleSession {
     const runMs = this.state.runStartedAt === null ? 0 : Math.max(0, now - this.state.runStartedAt);
     this.state.lastRunMs = runMs;
     this.state.runStartedAt = null;
-    
-      // A set is counted on Resume, but taken back off if Pause follows within this long (MIN_SET_DURATION_SECONDS env var)
+
+    // A set is counted on Resume, but taken back off if Pause follows within this long (MIN_SET_DURATION_SECONDS env var)
     if (this.state.runIsSet && runMs < this.minSetDurationMs) { this.state.setCount -= 1; } // too short to be a set
     this.state.runIsSet = false;
   }
