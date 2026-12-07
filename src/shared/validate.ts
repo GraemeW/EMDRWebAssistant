@@ -2,7 +2,7 @@ import type { BobbleShape, BobbleSettings, ClientMessage, ServerMessage } from '
 import { isValidRoomName } from './rooms.js';
 
 // Tunables
-const BOBBLE_SHAPES: readonly BobbleShape[] = ['circle', 'square', 'triangle'];
+const BOBBLE_SHAPES: readonly BobbleShape[] = ['circle', 'square', 'triangle', 'line'];
 
 // Type Validation
 export function isBobbleShape(x: unknown): x is BobbleShape { return typeof x === 'string' && (BOBBLE_SHAPES as readonly string[]).includes(x); }

@@ -2,7 +2,7 @@
 // Core
 // ---------------------------------------------------------------------------
 
-export type BobbleShape = 'circle' | 'square' | 'triangle';
+export type BobbleShape = 'circle' | 'square' | 'triangle' | 'line'; // triangle: no longer offered in the dock, still supported
 
 export type Direction = 1 | -1;
 

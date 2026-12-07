@@ -291,6 +291,7 @@ input[type="color"]:focus-visible {
 
 .bobble.shape-circle { border-radius: 50%; }
 .bobble.shape-square { border-radius: 4px; }
+.bobble.shape-line { border-radius: 0; }
 .bobble.shape-triangle {
   background: transparent !important;
   width: 0 !important;
@@ -459,6 +460,13 @@ input[type="number"]:focus-visible {
 .shape-btn.active {
   border-color: var(--accent);
   color: var(--accent);
+}
+.line-glyph {
+  display: inline-block;
+  width: 4px;
+  height: 1em;
+  vertical-align: middle;
+  background: currentColor;
 }
 
 input[type="range"] {
